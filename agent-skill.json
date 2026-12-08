@@ -1,0 +1,47 @@
+{
+  "schema_version": 8,
+  "runtime_roots": [],
+  "build_roots": [
+    "tools/swarma-board"
+  ],
+  "files": {
+    "include": [
+      "SKILL.md",
+      "agent-skill.json",
+      "references/**",
+      "tools/swarma-board/**"
+    ],
+    "exclude": [
+      "**/*_test.go"
+    ]
+  },
+  "capabilities": {
+    "network": [
+      "127.0.0.1",
+      "localhost"
+    ],
+    "filesystem": "repo",
+    "exec": [
+      "git"
+    ],
+    "env_read": [
+      "SWARMA_BOARD_STORE",
+      "SWARMA_BOARD_PROJECT",
+      "SWARMA_BOARD_TOKEN",
+      "SWARMA_BOARD_AUTHOR"
+    ]
+  },
+  "commands": {
+    "swarma-board": {
+      "type": "build",
+      "driver": "go-v1",
+      "source_dir": "tools/swarma-board/cmd/swarma-board"
+    },
+    "swarma-board-server": {
+      "type": "build",
+      "driver": "go-v1",
+      "source_dir": "tools/swarma-board/cmd/swarma-board-server"
+    }
+  },
+  "dependencies": {}
+}
