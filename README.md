@@ -20,7 +20,7 @@ To share a remote board, start a server on a loopback address and create a
 project through the CLI.
 
 ```sh
-swarma-board-server --listen 127.0.0.1:8642
+swarma-board-server --data-dir ./boards --listen 127.0.0.1:8642
 ```
 
 In another terminal, run the same board commands against the remote target.
@@ -57,6 +57,4 @@ to compile both commands to `bin/`, `make vet` for static checks, and
 `make test` for the race-enabled suite. Use `make skill-check` to validate
 Haligward packaging.
 
-To mirror an external v2 spec bundle into `spec/`, run
-`make spec-sync SPEC_SOURCE=/path/to/spec-bundle`. Set `SPEC_DEST` to choose
-another destination.
+To synchronize project specifications from an Axiloom board, run `make spec-sync`.

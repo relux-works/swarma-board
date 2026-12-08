@@ -1,10 +1,8 @@
 GO ?= go
 HALIGWARD ?= haligward
+AXILOOM ?= axiloom
 MODULE := tools/swarma-board
 BUILD_DIR ?= bin
-SPEC_SOURCE ?= /tmp/swarma-board-spec
-SPEC_DEST ?= spec
-SPEC_FILES := axiom-001.md axiom-detail.json spec-001.md conf-001.md
 
 .PHONY: build test vet skill-check spec-sync
 
@@ -23,5 +21,4 @@ skill-check:
 	$(HALIGWARD) skill check .
 
 spec-sync:
-	mkdir -p "$(SPEC_DEST)"
-	for file in $(SPEC_FILES); do cp "$(SPEC_SOURCE)/$$file" "$(SPEC_DEST)/$$file" || exit; done
+	$(AXILOOM) spec sync --commit
