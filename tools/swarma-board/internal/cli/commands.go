@@ -98,7 +98,17 @@ func (s *commandRun) execute(ctx context.Context, p model.DataProvider) error {
 	case "add":
 		return s.add(ctx, p)
 	case "show":
-		return s.show(p.Get(ctx, s.args[0]))
+		el, rev, err := p.Get(ctx, s.args[0])
+		if err != nil {
+			return err
+		}
+		var children []model.Element
+		if el.Type == model.TypeEpic || el.Type == model.TypeStory {
+			if list, _, lerr := p.List(ctx, model.ListFilter{ParentID: el.ID}); lerr == nil {
+				children = list
+			}
+		}
+		return s.showWithChildren(el, rev, children)
 	case "list":
 		return s.list(ctx, p)
 	case "update":
@@ -134,7 +144,7 @@ func (s *commandRun) execute(ctx context.Context, p model.DataProvider) error {
 		if strings.TrimSpace(s.args[1]) == "" {
 			return invalid("note text cannot be empty")
 		}
-		return s.element(p.AddNote(ctx, s.args[0], s.author(), s.args[1], s.expected))
+		return s.elementNote(p.AddNote(ctx, s.args[0], s.author(), s.args[1], s.expected))
 	case "check":
 		return s.check(ctx, p)
 	case "rm":
@@ -250,15 +260,18 @@ func (s *commandRun) status(ctx context.Context, p model.DataProvider) error {
 	if note != nil && strings.TrimSpace(*note) == "" {
 		return invalid("note text cannot be empty")
 	}
-	element, revision, err := p.Update(ctx, id, model.UpdatePatch{
+	patch := model.UpdatePatch{
 		Status: &status, CommitSHA: s.flags.valuePtr("commit"),
-	}, s.expected)
-	if err == nil && note != nil {
-		// The status write and note are distinct provider calls. Tie the note
-		// to the resulting revision without replaying a committed status write.
-		return s.element(p.AddNote(ctx, id, s.author(), *note, &revision))
 	}
-	return s.element(element, revision, err)
+	if note != nil {
+		patch.Note = note
+		patch.NoteAuthor = s.author()
+	}
+	el, rev, err := p.Update(ctx, id, patch, s.expected)
+	if note != nil {
+		return s.elementNote(el, rev, err)
+	}
+	return s.element(el, rev, err)
 }
 
 func (s *commandRun) author() string {
@@ -286,7 +299,7 @@ func (s *commandRun) check(ctx context.Context, p model.DataProvider) error {
 	default:
 		return invalid("invalid checklist action %q", op)
 	}
-	return s.element(p.ChecklistOp(ctx, id, action, s.expected))
+	return s.elementChecklist(p.ChecklistOp(ctx, id, action, s.expected))
 }
 
 func (s *commandRun) plan(ctx context.Context, p model.DataProvider) error {

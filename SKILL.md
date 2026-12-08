@@ -33,9 +33,11 @@ all worktrees.
 2. From that worktree, use the provider's atomic operation
    `swarma-board claim <ID> --by <worker> --branch <branch>`. Proceed after the
    claim succeeds. Re-read the board after a conflict.
-3. Implement the task, run its tests, and create a signed commit with
-   `git commit -S`. Use `swarma-board status <ID> review --commit <sha>` when
-   ready for review.
+3. Implement the task, run its tests, and update progress as needed with
+   `swarma-board check <ID> done <N>` and
+   `swarma-board note <ID> "<text>" --author <worker>`. Create a signed commit
+   with `git commit -S`, then mark
+   `swarma-board status <ID> review --commit <sha> --note "<summary>"`.
 4. Review and merge cleanly using the repository's normal Git workflow. Record
    the landed commit with `swarma-board status <ID> done --commit <sha>`.
    If handing back unfinished work, use `release` and leave a note as needed.

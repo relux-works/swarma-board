@@ -79,6 +79,5 @@ are always JSON. Resource downloads to stdout emit the raw payload.
   see prerequisites. Resolve them before claiming or advancing the dependent.
 - An unusable plan and an unhealthy diagnosis print their findings before
   exiting 1. Read stdout for the cycles or problems.
-- `status --note` updates the status and then appends the note at the new
-  revision. If the note step fails, read the element before deciding whether
-  to append the note separately.
+- `status --note` applies the status, optional commit SHA, and note atomically
+  in one revision bump (and honors `--if-match REV`).

@@ -237,7 +237,7 @@ func TestUnifiedDataProviderConformance(t *testing.T) {
 				t.Fatalf("unexpected frontend frontier: %+v err=%v", feFrontier, err)
 			}
 			plan, _, err := p.Plan(ctx, model.PlanOptions{Active: true})
-			if err != nil || !plan.Usable || plan.TotalPhases != 2 || len(plan.CriticalPath) != 2 {
+			if err != nil || !plan.Usable || plan.TotalElements != 3 || plan.TotalPhases != 2 || len(plan.CriticalPath) != 2 {
 				t.Fatalf("unexpected plan: %+v err=%v", plan, err)
 			}
 

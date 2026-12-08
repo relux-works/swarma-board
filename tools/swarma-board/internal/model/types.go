@@ -147,6 +147,8 @@ type UpdatePatch struct {
 	Assignee           *string  `json:"assignee,omitempty"`
 	Branch             *string  `json:"branch,omitempty"`
 	CommitSHA          *string  `json:"commit_sha,omitempty"`
+	Note               *string  `json:"note,omitempty"`
+	NoteAuthor         string   `json:"note_author,omitempty"`
 	AddLabels          []string `json:"add_labels,omitempty"`
 	RemoveLabels       []string `json:"remove_labels,omitempty"`
 }

@@ -104,31 +104,56 @@ func elementTable(w *tabwriter.Writer, elements []model.Element) {
 }
 
 func (o output) element(element model.Element, revision model.Revision, err error) error {
-	return o.elementResult(element, revision, err, false)
+	return o.elementResult(element, revision, err, false, false, false, nil)
 }
 
-func (o output) show(element model.Element, revision model.Revision, err error) error {
-	return o.elementResult(element, revision, err, true)
+func (o output) elementNote(element model.Element, revision model.Revision, err error) error {
+	return o.elementResult(element, revision, err, false, true, false, nil)
 }
 
-func (o output) elementResult(element model.Element, revision model.Revision, err error, details bool) error {
+func (o output) elementChecklist(element model.Element, revision model.Revision, err error) error {
+	return o.elementResult(element, revision, err, false, false, true, nil)
+}
+
+func (o output) showWithChildren(element model.Element, revision model.Revision, children []model.Element) error {
+	return o.elementResult(element, revision, nil, true, false, false, children)
+}
+
+func (o output) elementResult(element model.Element, revision model.Revision, err error, details, showLastNote, showChecklist bool, children []model.Element) error {
 	if err != nil {
 		return err
 	}
 	data := struct {
 		model.Element
-		Revision model.Revision `json:"revision"`
-	}{element, revision}
+		Revision model.Revision  `json:"revision"`
+		Children []model.Element `json:"children,omitempty"`
+	}{element, revision, children}
 	return o.result(data, func(w *tabwriter.Writer) {
 		fmt.Fprintf(w, "REVISION\t%d\n\n", revision)
 		elementTable(w, []model.Element{element})
 		if details {
-			elementDetails(w, element)
+			elementDetails(w, element, children)
+			return
+		}
+		if showChecklist && len(element.Checklist) > 0 {
+			fmt.Fprintln(w)
+			for i, item := range element.Checklist {
+				mark := " "
+				if item.Done {
+					mark = "x"
+				}
+				fmt.Fprintf(w, "CHECK\t%d\t[%s] %s\n", i+1, mark, cell(item.Text))
+			}
+		}
+		if showLastNote && len(element.Notes) > 0 {
+			last := element.Notes[len(element.Notes)-1]
+			fmt.Fprintln(w)
+			fmt.Fprintf(w, "NOTE\t%s\t%s\n", cell(last.Author), cell(last.Text))
 		}
 	})
 }
 
-func elementDetails(w *tabwriter.Writer, e model.Element) {
+func elementDetails(w *tabwriter.Writer, e model.Element, children []model.Element) {
 	fmt.Fprintln(w)
 	fields := [][2]string{
 		{"PARENT", e.ParentID}, {"BRANCH", e.Branch}, {"COMMIT", e.CommitSHA},
@@ -149,6 +174,16 @@ func elementDetails(w *tabwriter.Writer, e model.Element) {
 	}
 	for _, note := range e.Notes {
 		fmt.Fprintf(w, "NOTE\t%s\t%s\n", cell(note.Author), cell(note.Text))
+	}
+	if len(children) > 0 {
+		doneCount := 0
+		for _, c := range children {
+			if c.Status == model.StatusDone {
+				doneCount++
+			}
+		}
+		fmt.Fprintf(w, "\nCHILDREN\t%d/%d done\n", doneCount, len(children))
+		elementTable(w, children)
 	}
 	if len(e.Resources) > 0 {
 		fmt.Fprintln(w)
@@ -248,10 +283,12 @@ func (o output) frontier(items []model.FrontierItem, revision model.Revision, er
 	}{nonNil(items), revision}
 	return o.result(data, func(w *tabwriter.Writer) {
 		fmt.Fprintf(w, "REVISION\t%d\n\n", revision)
-		fmt.Fprintln(w, elementHeader+"\tCRITICAL\tUNLOCKS")
+		fmt.Fprintln(w, "ID\tTYPE\tSTATUS\tPRIORITY\tREPO\tASSIGNEE\tTITLE\tCRITICAL\tUNLOCKS")
 		for _, item := range items {
-			elementRow(w, item.Element)
-			fmt.Fprintf(w, "\t%t\t%d\n", item.OnCriticalPath, item.BlocksCount)
+			e := item.Element
+			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%t\t%d\n",
+				cell(e.ID), cell(e.Type), cell(e.Status), cell(e.Priority),
+				cell(e.Repo), cell(e.Assignee), cell(e.Title), item.OnCriticalPath, item.BlocksCount)
 		}
 	})
 }

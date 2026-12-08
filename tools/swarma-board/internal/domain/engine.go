@@ -265,6 +265,17 @@ func (e *Engine) Update(ctx context.Context, id string, p model.UpdatePatch, exp
 		labels := model.NormalizeLabels(append(el.Labels, p.AddLabels...))
 		remove := model.NormalizeLabels(p.RemoveLabels)
 		el.Labels = slices.DeleteFunc(labels, func(l string) bool { return slices.Contains(remove, l) })
+		if p.Note != nil {
+			if strings.TrimSpace(*p.Note) == "" {
+				return invalid("note text required")
+			}
+			el.Notes = append(el.Notes, model.Note{
+				ID:        fmt.Sprintf("N-%03d", len(el.Notes)+1),
+				Author:    p.NoteAuthor,
+				Text:      *p.Note,
+				CreatedAt: e.now().UTC(),
+			})
+		}
 		return nil
 	})
 }

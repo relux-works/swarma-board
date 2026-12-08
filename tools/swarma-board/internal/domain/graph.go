@@ -255,9 +255,14 @@ func (g *graph) plan(opts model.PlanOptions) (model.Plan, error) {
 	p.Usable = len(p.Cycles) == 0 && len(p.Problems) == 0
 	degree := map[string]int{}
 	for _, id := range g.ids {
-		if scope[id] && !(opts.Active && g.nodes[id].Status == model.StatusDone) {
-			degree[id] = 0
+		el := g.nodes[id]
+		if !scope[id] || (opts.Active && el.Status == model.StatusDone) {
+			continue
 		}
+		if (el.Type == model.TypeEpic || el.Type == model.TypeStory) && len(g.children[id]) > 0 {
+			continue
+		}
+		degree[id] = 0
 	}
 	var wave []string
 	for _, id := range g.ids {
@@ -280,7 +285,17 @@ func (g *graph) plan(opts model.PlanOptions) (model.Plan, error) {
 		phase := model.PlanPhase{Phase: len(p.Phases) + 1}
 		var next []string
 		for _, id := range wave {
-			phase.Elements = append(phase.Elements, *g.nodes[id])
+			item := *g.nodes[id]
+			if opts.Active && len(item.BlockedBy) > 0 {
+				var activeBlockers []string
+				for _, b := range item.BlockedBy {
+					if target := g.nodes[key(b)]; target == nil || target.Status != model.StatusDone {
+						activeBlockers = append(activeBlockers, b)
+					}
+				}
+				item.BlockedBy = activeBlockers
+			}
+			phase.Elements = append(phase.Elements, item)
 			order = append(order, id)
 			for _, d := range g.dependents[id] {
 				if _, ok := degree[d]; ok {

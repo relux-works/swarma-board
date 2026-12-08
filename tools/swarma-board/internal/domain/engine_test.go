@@ -272,7 +272,7 @@ func TestPlanScopeAndFrontier(t *testing.T) {
 	clean(t, err)
 	p, _, err := e.Plan(ctx, model.PlanOptions{})
 	clean(t, err)
-	if !p.Usable || p.TotalElements != 6 || p.TotalPhases != 2 || !slices.Equal(p.CriticalPath, []string{a.ID, last.ID}) ||
+	if !p.Usable || p.TotalElements != 4 || p.TotalPhases != 2 || !slices.Equal(p.CriticalPath, []string{a.ID, last.ID}) ||
 		len(p.Phases[1].Elements) != 1 || p.Phases[1].Elements[0].ID != last.ID {
 		t.Fatal(p)
 	}
@@ -298,7 +298,7 @@ func TestPlanScopeAndFrontier(t *testing.T) {
 	}
 	p, _, err = e.Plan(ctx, model.PlanOptions{ScopeID: ep.ID})
 	clean(t, err)
-	if p.TotalElements != 4 {
+	if p.TotalElements != 2 {
 		t.Fatal(p)
 	}
 	_, _, err = e.Link(ctx, a.ID, leaf.ID, nil)
@@ -323,8 +323,14 @@ func TestPlanScopeAndFrontier(t *testing.T) {
 	}
 	p, _, err = e.Plan(ctx, model.PlanOptions{Active: true})
 	clean(t, err)
-	if p.TotalElements != 5 {
+	if p.TotalElements != 3 {
 		t.Fatal(p)
+	}
+	// Completed blocker leaf.ID must be filtered from active plan BlockedBy.
+	for _, el := range p.Phases[0].Elements {
+		if el.ID == a.ID && len(el.BlockedBy) != 0 {
+			t.Fatalf("expected satisfied blocker omitted in active plan: %+v", el.BlockedBy)
+		}
 	}
 	_, _, err = e.Plan(ctx, model.PlanOptions{ScopeID: "missing"})
 	code(t, err, model.ErrNotFound)

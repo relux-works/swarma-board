@@ -115,6 +115,9 @@ func (f *fakeProvider) Update(ctx context.Context, id string, patch model.Update
 		}
 		e.Labels = append(e.Labels, patch.AddLabels...)
 		e.Labels = slices.DeleteFunc(e.Labels, func(label string) bool { return slices.Contains(patch.RemoveLabels, label) })
+		if patch.Note != nil {
+			e.Notes = append(e.Notes, model.Note{Author: patch.NoteAuthor, Text: *patch.Note})
+		}
 		return nil
 	})
 }
@@ -538,9 +541,13 @@ func TestElementCommands(t *testing.T) {
 	f.run(0, "release", "TASK-001")
 	equal(t, f.fake.entries["TASK-001"].Status, "open")
 
-	f.run(0, "note", "TASK-001", "flag author", "--author", "explicit-worker")
+	outNote, _ := f.run(0, "note", "TASK-001", "flag author", "--author", "explicit-worker")
+	contains(t, outNote, "NOTE")
+	contains(t, outNote, "flag author")
 	f.run(0, "note", "TASK-001", "environment author")
-	f.run(0, "status", "TASK-001", "review", "--commit=abc123", "--note", "ready")
+	outStatus, _ := f.run(0, "status", "TASK-001", "review", "--commit=abc123", "--note", "ready")
+	contains(t, outStatus, "NOTE")
+	contains(t, outStatus, "ready")
 	delete(f.env, "SWARMA_BOARD_AUTHOR")
 	f.run(0, "note", "TASK-001", "shell author")
 	equal(t, f.fake.entries["TASK-001"].Notes, []model.Note{
@@ -553,7 +560,9 @@ func TestElementCommands(t *testing.T) {
 	equal(t, len(f.fake.entries["TASK-001"].Notes), 5)
 
 	f.run(0, "check", "TASK-001", "add", "last check")
-	f.run(0, "check", "TASK-001", "done", "3")
+	outCheck, _ := f.run(0, "check", "TASK-001", "done", "3")
+	contains(t, outCheck, "CHECK")
+	contains(t, outCheck, "[x] last check")
 	equal(t, f.fake.entries["TASK-001"].Checklist[2], model.ChecklistItem{Text: "last check", Done: true})
 	f.run(0, "check", "TASK-001", "undo", "3")
 	equal(t, f.fake.entries["TASK-001"].Checklist[2].Done, false)
@@ -678,10 +687,12 @@ func TestErrorExitCodesAndPartialStatus(t *testing.T) {
 	f.run(0, "add", "task", "Revision guard", "--if-match=rev-7")
 	f.run(4, "status", "TASK-001", "review", "--if-match=7", "--note", "not applied")
 	equal(t, f.fake.entries["TASK-001"].Status, "open")
-	f.fake.noteErr = model.NewError(model.ErrRevisionConflict, "concurrent update")
-	f.run(4, "status", "TASK-001", "review", "--if-match=8", "--note", "not appended")
-	equal(t, f.fake.entries["TASK-001"].Status, "review")
 	equal(t, len(f.fake.entries["TASK-001"].Notes), 0)
+	// Atomic status + note applies both in a single revision bump (8 -> 9).
+	f.run(0, "status", "TASK-001", "review", "--if-match=8", "--note", "atomic ready")
+	equal(t, f.fake.entries["TASK-001"].Status, "review")
+	equal(t, len(f.fake.entries["TASK-001"].Notes), 1)
+	equal(t, f.fake.revision, model.Revision(9))
 
 	f.fake.closeErr = errors.New("close failed")
 	_, stderr := f.run(1, "info")
