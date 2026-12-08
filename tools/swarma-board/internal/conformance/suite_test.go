@@ -187,7 +187,21 @@ func TestUnifiedDataProviderConformance(t *testing.T) {
 			ctx := context.Background()
 			p := b.factory(t, "product-app")
 
-			// C1: CRUD + multi-repo hierarchy + notes + checklist
+			// C1: Info mode/target + CRUD + multi-repo hierarchy + notes + checklist
+			info, err := p.Info(ctx)
+			if err != nil {
+				t.Fatalf("info: %v", err)
+			}
+			wantMode := "remote"
+			if b.name == "localfs" {
+				wantMode = "local"
+			}
+			if info.Mode != wantMode || info.Target == "" {
+				t.Fatalf("info mode=%q target=%q, want mode=%q non-empty target", info.Mode, info.Target, wantMode)
+			}
+			if wantMode == "remote" && (info.Target[0] == '/' || info.Target == "") {
+				t.Fatalf("remote info leaked filesystem target: %q", info.Target)
+			}
 			epic, _, err := p.Create(ctx, model.CreateInput{Type: model.TypeEpic, Title: "Todo App", Priority: model.PriorityHigh}, nil)
 			if err != nil {
 				t.Fatalf("create epic: %v", err)

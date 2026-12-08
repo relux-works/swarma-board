@@ -104,22 +104,26 @@ func elementTable(w *tabwriter.Writer, elements []model.Element) {
 }
 
 func (o output) element(element model.Element, revision model.Revision, err error) error {
-	return o.elementResult(element, revision, err, false, false, false, nil)
+	return o.elementResult(element, revision, err, false, false, false, false, false, nil)
 }
 
 func (o output) elementNote(element model.Element, revision model.Revision, err error) error {
-	return o.elementResult(element, revision, err, false, true, false, nil)
+	return o.elementResult(element, revision, err, false, false, false, true, false, nil)
 }
 
 func (o output) elementChecklist(element model.Element, revision model.Revision, err error) error {
-	return o.elementResult(element, revision, err, false, false, true, nil)
+	return o.elementResult(element, revision, err, false, false, false, false, true, nil)
+}
+
+func (o output) elementAction(element model.Element, revision model.Revision, err error, showBranch, showCommit, showNote bool) error {
+	return o.elementResult(element, revision, err, false, showBranch, showCommit, showNote, false, nil)
 }
 
 func (o output) showWithChildren(element model.Element, revision model.Revision, children []model.Element) error {
-	return o.elementResult(element, revision, nil, true, false, false, children)
+	return o.elementResult(element, revision, nil, true, false, false, false, false, children)
 }
 
-func (o output) elementResult(element model.Element, revision model.Revision, err error, details, showLastNote, showChecklist bool, children []model.Element) error {
+func (o output) elementResult(element model.Element, revision model.Revision, err error, details, showBranch, showCommit, showLastNote, showChecklist bool, children []model.Element) error {
 	if err != nil {
 		return err
 	}
@@ -135,8 +139,26 @@ func (o output) elementResult(element model.Element, revision model.Revision, er
 			elementDetails(w, element, children)
 			return
 		}
+		metaPrinted := false
+		if showBranch && element.Branch != "" {
+			if !metaPrinted {
+				fmt.Fprintln(w)
+				metaPrinted = true
+			}
+			fmt.Fprintf(w, "BRANCH\t%s\n", cell(element.Branch))
+		}
+		if showCommit && element.CommitSHA != "" {
+			if !metaPrinted {
+				fmt.Fprintln(w)
+				metaPrinted = true
+			}
+			fmt.Fprintf(w, "COMMIT\t%s\n", cell(element.CommitSHA))
+		}
 		if showChecklist && len(element.Checklist) > 0 {
-			fmt.Fprintln(w)
+			if !metaPrinted {
+				fmt.Fprintln(w)
+				metaPrinted = true
+			}
 			for i, item := range element.Checklist {
 				mark := " "
 				if item.Done {
@@ -146,8 +168,10 @@ func (o output) elementResult(element model.Element, revision model.Revision, er
 			}
 		}
 		if showLastNote && len(element.Notes) > 0 {
+			if !metaPrinted {
+				fmt.Fprintln(w)
+			}
 			last := element.Notes[len(element.Notes)-1]
-			fmt.Fprintln(w)
 			fmt.Fprintf(w, "NOTE\t%s\t%s\n", cell(last.Author), cell(last.Text))
 		}
 	})

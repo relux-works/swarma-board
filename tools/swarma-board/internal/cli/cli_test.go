@@ -546,6 +546,8 @@ func TestElementCommands(t *testing.T) {
 	contains(t, outNote, "flag author")
 	f.run(0, "note", "TASK-001", "environment author")
 	outStatus, _ := f.run(0, "status", "TASK-001", "review", "--commit=abc123", "--note", "ready")
+	contains(t, outStatus, "COMMIT")
+	contains(t, outStatus, "abc123")
 	contains(t, outStatus, "NOTE")
 	contains(t, outStatus, "ready")
 	delete(f.env, "SWARMA_BOARD_AUTHOR")

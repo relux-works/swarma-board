@@ -22,9 +22,9 @@ type ClientOptions struct {
 }
 
 type Client struct {
-	base, project, token string
-	http                 *http.Client
-	owned                *http.Transport
+	base, endpoint, project, token string
+	http                           *http.Client
+	owned                          *http.Transport
 }
 
 var _ model.DataProvider = (*Client)(nil)
@@ -39,7 +39,7 @@ func NewClient(opts ClientOptions) (*Client, error) {
 	if err != nil || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
 		return nil, invalid("invalid endpoint")
 	}
-	c := &Client{project: opts.Project, token: opts.Token, http: opts.HTTPClient}
+	c := &Client{endpoint: strings.TrimRight(opts.Endpoint, "/"), project: opts.Project, token: opts.Token, http: opts.HTTPClient}
 	if c.http == nil {
 		c.http = &http.Client{}
 	}
@@ -165,6 +165,10 @@ func (c *Client) CreateProject(ctx context.Context, project string) error {
 func (c *Client) Info(ctx context.Context) (model.BoardInfo, error) {
 	var out model.BoardInfo
 	err := c.json(ctx, "GET", "info", nil, nil, &out)
+	if err == nil {
+		out.Mode = "remote"
+		out.Target = c.endpoint
+	}
 	return out, err
 }
 

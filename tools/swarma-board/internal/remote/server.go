@@ -213,6 +213,8 @@ func (s *Server) routes() {
 		if err != nil {
 			return err
 		}
+		info.Mode = "remote"
+		info.Target = ""
 		writeJSON(q.w, http.StatusOK, info)
 		return nil
 	})

@@ -120,9 +120,10 @@ func (s *commandRun) execute(ctx context.Context, p model.DataProvider) error {
 		if strings.TrimSpace(by) == "" {
 			return invalid("--by is required for claim")
 		}
-		return s.element(p.Claim(ctx, s.args[0], model.ClaimInput{
+		el, rev, err := p.Claim(ctx, s.args[0], model.ClaimInput{
 			Assignee: by, Branch: f.value("branch"), Note: f.value("note"),
-		}, s.expected))
+		}, s.expected)
+		return s.elementAction(el, rev, err, f.value("branch") != "", false, f.value("note") != "")
 	case "release":
 		status := f.value("status")
 		if f.valuePtr("status") != nil && status != model.StatusOpen && status != model.StatusBlocked {
@@ -268,10 +269,7 @@ func (s *commandRun) status(ctx context.Context, p model.DataProvider) error {
 		patch.NoteAuthor = s.author()
 	}
 	el, rev, err := p.Update(ctx, id, patch, s.expected)
-	if note != nil {
-		return s.elementNote(el, rev, err)
-	}
-	return s.element(el, rev, err)
+	return s.elementAction(el, rev, err, false, s.flags.valuePtr("commit") != nil, note != nil)
 }
 
 func (s *commandRun) author() string {
