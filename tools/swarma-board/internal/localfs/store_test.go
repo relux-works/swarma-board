@@ -445,3 +445,18 @@ func TestFileNamesPreserveDistinctContents(t *testing.T) {
 		t.Fatal("aliased overwrite")
 	}
 }
+
+func TestDiscoverRemoteConfig(t *testing.T) {
+	for _, url := range []string{"http://127.0.0.1:8642", "https://board.example.invalid", "unix:///tmp/board.sock"} {
+		dir := t.TempDir()
+		sub := filepath.Join(dir, "backend", "pkg")
+		must(t, os.MkdirAll(sub, 0o755))
+		cfg := filepath.Join(dir, ".swarma-board.json")
+		must(t, os.WriteFile(cfg, []byte(`{"store":"`+url+`","project":"note-hub"}`), 0o600))
+		got, err := Discover(sub)
+		must(t, err)
+		if got.Kind != "remote" || got.Store != url || got.Project != "note-hub" || got.ConfigFile != cfg {
+			t.Fatalf("Discover(%q) = %+v, want remote store %q", sub, got, url)
+		}
+	}
+}

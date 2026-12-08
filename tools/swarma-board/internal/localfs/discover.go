@@ -13,7 +13,14 @@ import (
 
 type Discovery struct{ Kind, Store, Project, ConfigFile, WorktreeRoot string }
 
+func isRemoteStore(s string) bool {
+	return strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "unix://")
+}
+
 func resolve(dir, path string) string {
+	if isRemoteStore(path) {
+		return path
+	}
 	if filepath.IsAbs(path) {
 		return filepath.Clean(path)
 	}
@@ -32,10 +39,15 @@ func findBoard(start string) (Discovery, error) {
 			if err = json.Unmarshal(data, &c); err != nil {
 				return Discovery{}, err
 			}
-			if c.Store == "" {
+			storeVal := strings.TrimSpace(c.Store)
+			if storeVal == "" {
 				return Discovery{}, model.NewError(model.ErrInvalidRequest, "config requires a store path")
 			}
-			return Discovery{Kind: "config", Store: resolve(dir, c.Store), Project: c.Project, ConfigFile: config}, nil
+			kind := "config"
+			if isRemoteStore(storeVal) {
+				kind = "remote"
+			}
+			return Discovery{Kind: kind, Store: resolve(dir, storeVal), Project: c.Project, ConfigFile: config}, nil
 		}
 		if !errors.Is(err, fs.ErrNotExist) {
 			return Discovery{}, err
